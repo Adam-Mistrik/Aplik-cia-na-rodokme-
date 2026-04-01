@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rodokmeň Editor</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+:root{
+  --bg:#0f0f11;--bg2:#17171a;--bg3:#1e1e23;--bg4:#26262d;
+  --border:#2e2e38;--border2:#3a3a48;
+  --text:#e8e6f0;--text2:#9b99ac;--text3:#5a5870;
+  --accent:#7c6ef5;--accent2:#a196ff;--acbg:#1e1b3a;
+  --red:#e05555;--redbg:#2a1616;
+  --green:#4caf7d;--amber:#e8a444;
+  --canvas:#0b0b0d;--grid:#131316;
+  --male:#3d6b9e;--malebg:#1a2d42;
+  --female:#9e4d7a;--femalebg:#2e1525;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);overflow:hidden;height:100vh;display:flex;flex-direction:column}
+/* TOOLBAR */
+#toolbar{display:flex;align-items:center;gap:2px;padding:0 12px;height:46px;background:var(--bg2);border-bottom:1px solid var(--border);flex-shrink:0}
+#app-logo{font-size:13px;font-weight:600;color:var(--accent2);letter-spacing:.02em;margin-right:12px;display:flex;align-items:center;gap:7px}
+.tb-sep{width:1px;height:20px;background:var(--border);margin:0 8px}
+.tb-group{display:flex;gap:2px;align-items:center}
+.tb-btn{background:transparent;border:1px solid transparent;border-radius:7px;padding:5px 11px;font-size:12px;font-family:inherit;cursor:pointer;color:var(--text2);transition:background .12s,color .12s,border-color .12s;white-space:nowrap;display:flex;align-items:center;gap:5px}
+.tb-btn:hover{background:var(--bg3);color:var(--text);border-color:var(--border)}
+.tb-btn.active{background:var(--acbg);color:var(--accent2);border-color:var(--accent)}
+#title-pill{margin-left:auto;font-size:12px;font-weight:500;color:var(--text2);background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:3px 14px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* LAYOUT */
+#app-body{display:flex;flex:1;overflow:hidden}
+/* SIDEBAR */
+#sidebar{width:258px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+#sidebar-tabs{display:flex;border-bottom:1px solid var(--border);flex-shrink:0}
+.stab{flex:1;padding:10px 4px;font-size:10px;font-weight:600;cursor:pointer;text-align:center;color:var(--text3);border-bottom:2px solid transparent;transition:color .15s;letter-spacing:.06em;text-transform:uppercase}
+.stab.active{color:var(--accent2);border-bottom-color:var(--accent)}
+.stab:hover:not(.active){color:var(--text2)}
+#sidebar-scroll{overflow-y:auto;flex:1;padding:14px 14px 20px}
+#sidebar-scroll::-webkit-scrollbar{width:3px}
+#sidebar-scroll::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+.s-sec{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin:16px 0 8px}
+.s-sec:first-child{margin-top:0}
+.form-row{display:flex;gap:8px}
+.form-group{margin-bottom:10px;flex:1}
+.form-label{font-size:11px;color:var(--text2);margin-bottom:4px;display:block}
+.form-input{width:100%;padding:6px 9px;font-size:12px;font-family:inherit;border:1px solid var(--border2);border-radius:7px;background:var(--bg3);color:var(--text);outline:none;transition:border-color .12s}
+.form-input:focus{border-color:var(--accent)}
+select.form-input{cursor:pointer}
+textarea.form-input{resize:vertical}
+.toggle-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);margin-bottom:8px;cursor:pointer}
+.toggle-row input[type=checkbox]{accent-color:var(--accent);width:14px;height:14px;cursor:pointer}
+.btn-s{width:100%;padding:7px 10px;font-size:12px;font-family:inherit;border:1px solid var(--border2);border-radius:7px;cursor:pointer;background:var(--bg3);color:var(--text2);margin-bottom:6px;transition:background .12s,color .12s,border-color .12s;text-align:left;display:flex;align-items:center;gap:6px}
+.btn-s:hover{background:var(--bg4);color:var(--text)}
+.btn-s.primary{background:var(--acbg);color:var(--accent2);border-color:var(--accent)}
+.btn-s.primary:hover{background:#27214a}
+.btn-s.danger{color:var(--red);border-color:#3a1a1a}
+.btn-s.danger:hover{background:var(--redbg);border-color:var(--red)}
+.hint-box{font-size:11px;color:var(--text3);background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:9px 11px;line-height:1.7;margin-bottom:12px}
+.dis-entry{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+.dis-swatch{width:26px;height:26px;border-radius:6px;border:1px solid var(--border2);cursor:pointer;flex-shrink:0;padding:1px}
+.dis-del{flex-shrink:0;width:22px;height:22px;background:none;border:1px solid var(--border);border-radius:5px;cursor:pointer;color:var(--text3);font-size:11px;display:flex;align-items:center;justify-content:center}
+.dis-del:hover{background:var(--redbg);color:var(--red);border-color:var(--red)}
+/* LEGEND PANEL */
+#legend-panel{border-top:1px solid var(--border);padding:12px 14px 14px;flex-shrink:0}
+.leg-title{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:9px}
+.leg-row{display:flex;align-items:center;gap:9px;margin-bottom:6px;font-size:11px;color:var(--text2)}
+.leg-sym{width:16px;height:16px;flex-shrink:0}
+.leg-male{background:var(--malebg);border:1.5px solid var(--male);border-radius:3px}
+.leg-female{background:var(--femalebg);border:1.5px solid var(--female);border-radius:50%}
+.leg-carrier{background:var(--bg4);border:1.5px solid var(--border2);border-radius:3px;position:relative;display:flex;align-items:center;justify-content:center}
+.leg-carrier::after{content:'';width:6px;height:6px;border-radius:50%;background:var(--text)}
+.leg-dis{width:14px;height:14px;border-radius:4px;flex-shrink:0}
+/* CANVAS */
+#canvas-wrap{flex:1;position:relative;overflow:hidden;background:var(--canvas);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:36px 36px}
+#cv{position:absolute;top:0;left:0;transform-origin:0 0}
+/* NODES */
+.node-wrap{position:absolute;user-select:none}
+.node-shape{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:filter .1s}
+.node-shape:hover{filter:brightness(1.18)}
+.node-shape.male{border-radius:6px}
+.node-shape.female{border-radius:50%}
+.node-shape.unknown{border-radius:6px;transform:rotate(45deg)}
+.node-shape.selected{box-shadow:0 0 0 3px var(--accent),0 0 24px rgba(124,110,245,.3)}
+.node-label{position:absolute;top:100%;left:50%;transform:translateX(-50%);text-align:center;margin-top:7px;white-space:nowrap;pointer-events:none}
+.node-label .nm{font-size:11px;font-weight:600;color:var(--text)}
+.node-label .dt{font-size:9px;color:var(--text3);margin-top:1px}
+.node-label .dis{font-size:9px;font-weight:500;margin-top:2px}
+.node-label .mut{font-size:9px;color:var(--accent2);margin-top:1px;font-style:italic}
+/* BUBBLE */
+.action-bubble{position:absolute;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;padding:7px;display:flex;gap:5px;flex-wrap:wrap;z-index:100;box-shadow:0 8px 32px rgba(0,0,0,.6);max-width:224px}
+.ab-btn{border:1px solid var(--border2);border-radius:7px;cursor:pointer;font-size:10px;font-family:inherit;display:flex;align-items:center;justify-content:center;flex-direction:column;background:var(--bg4);color:var(--text2);padding:5px 7px;gap:2px;min-width:38px;transition:background .1s,color .1s,border-color .1s}
+.ab-btn:hover{background:var(--acbg);color:var(--accent2);border-color:var(--accent)}
+.ab-btn .ico{font-size:15px;line-height:1}
+.ab-btn .lbl{font-size:9px;color:var(--text3)}
+/* HUD */
+#zoom-pill{position:absolute;bottom:16px;left:16px;font-size:11px;font-weight:500;color:var(--text2);background:var(--bg2);padding:4px 12px;border-radius:20px;border:1px solid var(--border);pointer-events:none}
+#minimap{position:absolute;bottom:16px;right:16px;width:150px;height:95px;background:var(--bg2);border:1px solid var(--border);border-radius:10px}
+#mode-bar{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:var(--acbg);border:1px solid var(--accent);border-radius:20px;padding:5px 16px;font-size:11px;font-weight:500;color:var(--accent2);pointer-events:none;opacity:0;transition:opacity .2s;white-space:nowrap}
+#mode-bar.visible{opacity:1}
+/* TOAST */
+#toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:var(--bg3);color:var(--text);border:1px solid var(--border2);border-radius:10px;padding:8px 18px;font-size:12px;z-index:300;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+/* SEARCH */
+.sr-item{padding:7px 9px;font-size:12px;cursor:pointer;border-radius:7px;border:1px solid transparent;margin-bottom:4px;transition:background .1s,border-color .1s}
+.sr-item:hover{background:var(--bg3);border-color:var(--border)}
+.sr-name{font-weight:500;color:var(--text)}
+.sr-sub{font-size:10px;color:var(--text3);margin-top:1px}
+@media print{
+  #toolbar,#sidebar,#minimap,#zoom-pill,.action-bubble,#mode-bar,#toast{display:none!important}
+  #app-body{display:block!important}
+  #canvas-wrap{width:100vw!important;height:100vh!important;overflow:visible!important;background:#fff!important}
+}
+</style>
+</head>
+<body>
+<div id="toolbar">
+  <div id="app-logo">
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+      <rect x="1" y="1" width="6" height="6" rx="1.5" fill="#7c6ef5"/>
+      <rect x="11" y="1" width="6" height="6" rx="3" fill="#9e4d7a"/>
+      <rect x="6" y="11" width="6" height="6" rx="1.5" fill="#7c6ef5" opacity=".55"/>
+      <line x1="4" y1="7" x2="4" y2="12" stroke="#7c6ef5" stroke-width="1.2"/>
+      <line x1="14" y1="7" x2="14" y2="12" stroke="#9e4d7a" stroke-width="1.2"/>
+      <line x1="4" y1="12" x2="9" y2="12" stroke="#7c6ef5" stroke-width="1.2"/>
+      <line x1="14" y1="12" x2="9" y2="12" stroke="#9e4d7a" stroke-width="1.2"/>
+    </svg>
+    Rodokmeň
+  </div>
+  <div class="tb-group">
+    <button class="tb-btn" onclick="newTree()">+ Nový</button>
+    <button class="tb-btn" onclick="exportJSON()">↓ Export</button>
+    <label class="tb-btn" style="cursor:pointer">↑ Import<input type="file" accept=".json" style="display:none" onchange="importJSON(event)"></label>
+    <button class="tb-btn" onclick="printPedigree()">⎙ Tlač</button>
+  </div>
+  <div class="tb-sep"></div>
+  <div class="tb-group">
+    <button class="tb-btn active" id="btn-select" onclick="setMode('select')">↖ Výber</button>
+    <button class="tb-btn" id="btn-add-m" onclick="setMode('add-m')">■ Muž</button>
+    <button class="tb-btn" id="btn-add-f" onclick="setMode('add-f')">● Žena</button>
+    <button class="tb-btn" id="btn-link" onclick="setMode('link')">⟶ Prepojiť</button>
+  </div>
+  <div class="tb-sep"></div>
+  <div class="tb-group">
+    <button class="tb-btn" onclick="autoLayout()">⚡ Auto</button>
+    <button class="tb-btn" onclick="zoomIn()">+</button>
+    <button class="tb-btn" onclick="zoomOut()">−</button>
+    <button class="tb-btn" onclick="fitView()">⊡ Fit</button>
+  </div>
+  <div id="title-pill"></div>
+</div>
+
+<div id="app-body">
+  <div id="sidebar">
+    <div id="sidebar-tabs">
+      <div class="stab active" onclick="showTab('edit')">Osoba</div>
+      <div class="stab" onclick="showTab('props')">Projekt</div>
+      <div class="stab" onclick="showTab('search')">Hľadaj</div>
+    </div>
+    <div id="sidebar-scroll">
+
+      <div id="tab-edit">
+        <div class="hint-box" id="hint-box">Klikni na osobu pre editáciu. Klikni na prázdne miesto pre zrušenie výberu.</div>
+        <div id="edit-form" style="display:none">
+          <div class="s-sec">Identita</div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Meno</label><input class="form-input" id="e-name" oninput="updateSelected()"></div>
+            <div class="form-group"><label class="form-label">Priezvisko</label><input class="form-input" id="e-surname" oninput="updateSelected()"></div>
+          </div>
+          <div class="form-group"><label class="form-label">Pohlavie</label>
+            <select class="form-input" id="e-gender" onchange="updateSelected()">
+              <option value="male">■ Muž</option><option value="female">● Žena</option><option value="unknown">◆ Neznáme</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Narodenie</label><input class="form-input" id="e-birth" type="date" oninput="updateSelected()"></div>
+            <div class="form-group"><label class="form-label">Smrť</label><input class="form-input" id="e-death" type="date" oninput="updateSelected()"></div>
+          </div>
+          <div class="s-sec">Zdravie</div>
+          <div class="form-group"><label class="form-label">Diagnóza</label><input class="form-input" id="e-disease" placeholder="Rakovina, Cukrovka…" oninput="updateSelected()"></div>
+          <div class="form-group"><label class="form-label">Farba diagnózy</label>
+            <input type="color" id="e-color" value="#e05555" oninput="updateSelected()" style="width:100%;height:30px;border:1px solid var(--border2);border-radius:7px;cursor:pointer;padding:2px;background:var(--bg3)">
+          </div>
+          <div class="form-group"><label class="form-label">Mutácia / gén</label><input class="form-input" id="e-mutation" placeholder="BRCA1, TP53…" oninput="updateSelected()"></div>
+          <label class="toggle-row"><input type="checkbox" id="e-proband" onchange="updateSelected()"> Proband</label>
+          <label class="toggle-row"><input type="checkbox" id="e-carrier" onchange="updateSelected()"> Nosič</label>
+          <div class="s-sec">Poznámky</div>
+          <div class="form-group"><textarea class="form-input" id="e-notes" rows="3" oninput="updateSelected()" placeholder="Voľný text…"></textarea></div>
+          <div class="s-sec">Pridať príbuzného</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
+            <button class="btn-s" onclick="addChildFromSelected('male')">■ Syn</button>
+            <button class="btn-s" onclick="addChildFromSelected('female')">● Dcéra</button>
+            <button class="btn-s" onclick="addParentNode('male',selectedId)">↑■ Otec</button>
+            <button class="btn-s" onclick="addParentNode('female',selectedId)">↑● Matka</button>
+            <button class="btn-s" style="grid-column:span 2" onclick="addPartnerFromSelected()">⚭ Partner / Partnerka</button>
+          </div>
+          <button class="btn-s danger" onclick="deleteSelected()">✕ Odstrániť osobu</button>
+        </div>
+      </div>
+
+      <div id="tab-props" style="display:none">
+        <div class="s-sec">Rodokmeň</div>
+        <div class="form-group"><label class="form-label">Názov</label><input class="form-input" id="p-title" placeholder="Rodina…" oninput="updateTitle()"></div>
+        <div class="form-group"><label class="form-label">ID rodiny</label><input class="form-input" id="p-famid" placeholder="FAM-001"></div>
+        <div class="s-sec">Choroby</div>
+        <div id="disease-legend"></div>
+        <button class="btn-s" onclick="addDisease()" style="margin-bottom:14px">+ Pridať chorobu</button>
+        <div class="s-sec">Zobrazenie</div>
+        <label class="toggle-row"><input type="checkbox" id="show-names" checked onchange="render()"> Mená</label>
+        <label class="toggle-row"><input type="checkbox" id="show-dates" checked onchange="render()"> Dátumy</label>
+        <label class="toggle-row"><input type="checkbox" id="show-legend" checked onchange="renderSidebarLegend()"> Legenda</label>
+        <div class="s-sec" style="margin-top:16px">Report</div>
+        <button class="btn-s primary" onclick="generateReport()">📋 Generovať report</button>
+      </div>
+
+      <div id="tab-search" style="display:none">
+        <div class="form-group"><input class="form-input" id="s-input" placeholder="Meno, diagnóza, poznámky…" oninput="searchFull(this.value)" style="margin-bottom:10px"></div>
+        <div id="search-results"></div>
+      </div>
+
+    </div><!-- /scroll -->
+
+    <div id="legend-panel">
+      <div class="leg-title">Legenda</div>
+      <div class="leg-row"><div class="leg-sym leg-male"></div>Muž</div>
+      <div class="leg-row"><div class="leg-sym leg-female"></div>Žena</div>
+      <div class="leg-row"><div class="leg-sym leg-carrier"></div>Nosič</div>
+      <div class="leg-row">
+        <div class="leg-sym" style="background:var(--bg4);border:1.5px solid var(--accent);border-radius:3px;position:relative;display:flex;align-items:flex-end;justify-content:center;padding-bottom:1px">
+          <div style="width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:6px solid var(--accent)"></div>
+        </div>Proband
+      </div>
+      <div id="dis-legend-rows"></div>
+    </div>
+  </div><!-- /sidebar -->
+
+  <div id="canvas-wrap">
+    <div id="cv"></div>
+    <div id="mode-bar">Klikni na plátno</div>
+    <div id="zoom-pill">100%</div>
+    <canvas id="minimap"></canvas>
+    <div id="toast"></div>
+  </div>
+</div>
+
+<script>
+const cv=document.getElementById('cv'),wrap=document.getElementById('canvas-wrap');
+let state={nodes:{},edges:[],title:'Môj rodokmeň',famid:'FAM-001',diseases:[{name:'Rakovina',color:'#e05555'},{name:'Cukrovka',color:'#e8a444'},{name:'Srdce',color:'#4c8fe0'}]};
+let viewX=100,viewY=80,zoom=1,mode='select',selectedId=null,linkFirst=null;
+let dragging=null,dragOX=0,dragOY=0,panning=false,panSX=0,panSY=0,panVX=0,panVY=0,idCounter=1;
+const uid=()=>'n'+(idCounter++);
+
+function setMode(m){
+  mode=m;linkFirst=null;
+  ['select','add-m','add-f','link'].forEach(mm=>{const b=document.getElementById('btn-'+mm);if(b)b.classList.toggle('active',mode===mm);});
+  wrap.style.cursor=m==='select'?'default':'crosshair';
+  const bar=document.getElementById('mode-bar');
+  if(m==='select'){bar.classList.remove('visible');}
+  else{bar.textContent=m==='link'?'Klikni na 1. osobu → potom na 2. osobu':'Klikni na plátno pre umiestnenie';bar.classList.add('visible');}
+}
+
+function render(){cv.innerHTML='';drawEdges();Object.values(state.nodes).forEach(n=>drawNode(n));updateMinimap();}
+
+function drawEdges(){
+  state.edges.forEach(e=>{
+    const a=state.nodes[e.from],b=state.nodes[e.to];if(!a||!b)return;
+    cv.appendChild(makeSVGEdge(a.x+29,a.y+29,b.x+29,b.y+29,e));
+  });
+}
+
+function makeSVGEdge(ax,ay,bx,by,e){
+  const pad=8,x1=Math.min(ax,bx)-pad,y1=Math.min(ay,by)-pad,x2=Math.max(ax,bx)+pad,y2=Math.max(ay,by)+pad;
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('width',Math.max(x2-x1,4));svg.setAttribute('height',Math.max(y2-y1,4));
+  svg.style.cssText=`position:absolute;left:${x1}px;top:${y1}px;overflow:visible;pointer-events:none`;
+  const lx1=ax-x1,ly1=ay-y1,lx2=bx-x1,ly2=by-y1;
+  const mk=(d,col,w,dash)=>{const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);p.setAttribute('stroke',col||'#888');p.setAttribute('stroke-width',w||1.5);p.setAttribute('fill','none');if(dash)p.setAttribute('stroke-dasharray',dash);return p;};
+  if(e.type==='couple'){
+    svg.appendChild(mk(`M${lx1},${ly1}L${lx2},${ly2}`,'#4a4a5e',2));
+    const mX=(lx1+lx2)/2,mY=(ly1+ly2)/2;
+    if(state.edges.some(ce=>ce.type==='parent'&&(ce.from===e.from||ce.from===e.to)))svg.appendChild(mk(`M${mX},${mY}L${mX},${mY+36}`,'#3a3a48',1));
+    if(e.consang){const dx=lx2-lx1,dy=ly2-ly1,len=Math.sqrt(dx*dx+dy*dy)||1,off=5,nx=-dy/len*off,ny=dx/len*off;svg.appendChild(mk(`M${lx1+nx},${ly1+ny}L${lx2+nx},${ly2+ny}`,'#4a4a5e',1.5));}
+  }else if(e.type==='parent'){
+    const mY=ly1+(ly2-ly1)*.5;svg.appendChild(mk(`M${lx1},${ly1}L${lx1},${mY}L${lx2},${mY}L${lx2},${ly2}`,'#3a3a48',1.2));
+  }else if(e.type==='twin'){
+    const mX=(lx1+lx2)/2,mY2=Math.min(ly1,ly2)-28;svg.appendChild(mk(`M${lx1},${ly1}Q${mX},${mY2}${lx2},${ly2}`,'#3a3a48',1,'5 3'));
+  }
+  return svg;
+}
+
+function drawNode(n){
+  const w2=document.createElement('div');w2.className='node-wrap';w2.dataset.id=n.id;w2.style.cssText=`left:${n.x}px;top:${n.y}px;width:58px`;
+  const sel=(n.id===selectedId);
+  const bg=n.diseaseColor?n.diseaseColor+'22':(n.gender==='male'?'var(--malebg)':n.gender==='female'?'var(--femalebg)':'var(--bg4)');
+  const bdr=n.diseaseColor?`2px solid ${n.diseaseColor}`:(n.gender==='male'?'1.5px solid var(--male)':n.gender==='female'?'1.5px solid var(--female)':'1.5px solid var(--border2)');
+  const shape=document.createElement('div');
+  shape.className='node-shape '+n.gender+(sel?' selected':'');
+  shape.style.cssText=`width:58px;height:58px;background:${bg};border:${bdr};position:relative`;
+  if(n.carrier){const dot=document.createElement('div');dot.style.cssText='position:absolute;width:16px;height:16px;border-radius:50%;background:var(--text);top:50%;left:50%;transform:translate(-50%,-50%);opacity:.8';shape.appendChild(dot);}
+  if(n.death){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('width','58');s.setAttribute('height','58');s.style.cssText='position:absolute;top:0;left:0;pointer-events:none;overflow:visible';const l=document.createElementNS('http://www.w3.org/2000/svg','line');l.setAttribute('x1','4');l.setAttribute('y1','4');l.setAttribute('x2','54');l.setAttribute('y2','54');l.setAttribute('stroke','var(--text)');l.setAttribute('stroke-width','1.5');s.appendChild(l);shape.appendChild(s);}
+  if(n.proband){const arr=document.createElement('div');arr.style.cssText='position:absolute;bottom:-13px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:9px solid var(--accent2)';shape.appendChild(arr);}
+  const label=document.createElement('div');label.className='node-label';
+  if(document.getElementById('show-names').checked&&(n.name||n.surname)){const nm=document.createElement('div');nm.className='nm';nm.textContent=(n.name+' '+n.surname).trim();label.appendChild(nm);}
+  if(document.getElementById('show-dates').checked&&(n.birth||n.death)){const dt=document.createElement('div');dt.className='dt';dt.textContent=(n.birth?'*'+n.birth.slice(0,4):'')+(n.death?' †'+n.death.slice(0,4):'');label.appendChild(dt);}
+  if(n.disease){const dis=document.createElement('div');dis.className='dis';dis.style.color=n.diseaseColor||'var(--red)';dis.textContent=n.disease;label.appendChild(dis);}
+  if(n.mutation){const mut=document.createElement('div');mut.className='mut';mut.textContent=n.mutation;label.appendChild(mut);}
+  w2.appendChild(shape);w2.appendChild(label);
+  shape.addEventListener('mousedown',e=>{e.stopPropagation();startDragNode(e,n.id);});
+  shape.addEventListener('click',e=>{e.stopPropagation();onNodeClick(n.id);});
+  cv.appendChild(w2);
+}
+
+function startDragNode(e,id){if(mode!=='select')return;dragging=id;const n=state.nodes[id];dragOX=e.clientX/zoom-n.x;dragOY=e.clientY/zoom-n.y;}
+
+function onNodeClick(id){
+  if(mode==='link'){if(!linkFirst){linkFirst=id;toast('Klikni na druhú osobu');}else if(linkFirst!==id){showLinkMenu(linkFirst,id);linkFirst=null;}return;}
+  selectNode(id);showActionBubble(id);
+}
+
+function showLinkMenu(a,b){
+  clearBubbles();const na=state.nodes[a],nb=state.nodes[b];
+  const bubble=document.createElement('div');bubble.className='action-bubble';
+  bubble.style.cssText=`left:${(na.x+nb.x)/2+29}px;top:${Math.min(na.y,nb.y)-56}px`;
+  [{label:'Partner',type:'couple',icon:'⚭'},{label:'Konsangv.',type:'couple',consang:true,icon:'⚮'},{label:'Rodič→Dieťa',type:'parent',icon:'↓'},{label:'Dvojčatá',type:'twin',icon:'≋'}].forEach(t=>{
+    const btn=document.createElement('button');btn.className='ab-btn';btn.innerHTML=`<span class="ico">${t.icon}</span><span class="lbl">${t.label}</span>`;
+    btn.onclick=()=>{addEdge(a,b,t.type,!!t.consang);clearBubbles();};bubble.appendChild(btn);
+  });
+  const cl=document.createElement('button');cl.className='ab-btn';cl.innerHTML='<span class="ico">✕</span>';cl.onclick=()=>bubble.remove();bubble.appendChild(cl);
+  cv.appendChild(bubble);
+}
+
+function addEdge(from,to,type,consang=false){state.edges.push({from,to,type,consang});render();toast('Prepojenie pridané');}
+
+function selectNode(id){
+  selectedId=id;const n=state.nodes[id];if(!n)return;
+  document.getElementById('hint-box').style.display='none';document.getElementById('edit-form').style.display='';
+  document.getElementById('e-name').value=n.name||'';document.getElementById('e-surname').value=n.surname||'';
+  document.getElementById('e-gender').value=n.gender||'male';document.getElementById('e-birth').value=n.birth||'';
+  document.getElementById('e-death').value=n.death||'';document.getElementById('e-disease').value=n.disease||'';
+  document.getElementById('e-color').value=n.diseaseColor||'#e05555';document.getElementById('e-mutation').value=n.mutation||'';
+  document.getElementById('e-proband').checked=!!n.proband;document.getElementById('e-carrier').checked=!!n.carrier;
+  document.getElementById('e-notes').value=n.notes||'';
+  showTab('edit');render();
+}
+
+function showActionBubble(id){
+  clearBubbles();const n=state.nodes[id];
+  const bubble=document.createElement('div');bubble.className='action-bubble';bubble.style.cssText=`left:${n.x-4}px;top:${n.y+66}px`;
+  [{icon:'♂',lbl:'Syn',fn:()=>{addChildFromSelected('male');clearBubbles();}},{icon:'♀',lbl:'Dcéra',fn:()=>{addChildFromSelected('female');clearBubbles();}},
+   {icon:'↑♂',lbl:'Otec',fn:()=>{addParentNode('male',id);clearBubbles();}},{icon:'↑♀',lbl:'Matka',fn:()=>{addParentNode('female',id);clearBubbles();}},
+   {icon:'⚭',lbl:'Partner',fn:()=>{addPartnerFromSelected();clearBubbles();}}].forEach(b=>{
+    const btn=document.createElement('button');btn.className='ab-btn';btn.innerHTML=`<span class="ico">${b.icon}</span><span class="lbl">${b.lbl}</span>`;btn.onclick=b.fn;bubble.appendChild(btn);
+  });
+  cv.appendChild(bubble);
+}
+
+function clearBubbles(){document.querySelectorAll('.action-bubble').forEach(b=>b.remove());}
+
+function newNode(gender,x,y){const id=uid();state.nodes[id]={id,gender,x,y,name:'',surname:'',birth:'',death:'',disease:'',diseaseColor:'',proband:false,carrier:false,mutation:'',notes:''};render();selectNode(id);return id;}
+function addChildFromSelected(gender){if(!selectedId)return;const p=state.nodes[selectedId];const id=newNode(gender,p.x+(Math.random()*30-15),p.y+170);addEdge(selectedId,id,'parent');}
+function addParentNode(gender,childId){const c=state.nodes[childId||selectedId];if(!c)return;const id=newNode(gender,c.x+(gender==='male'?-90:90),c.y-170);addEdge(id,childId||selectedId,'parent');}
+function addPartnerFromSelected(){if(!selectedId)return;const n=state.nodes[selectedId];const pid=newNode(n.gender==='male'?'female':'male',n.x+110,n.y);addEdge(selectedId,pid,'couple');}
+function updateSelected(){
+  if(!selectedId)return;const n=state.nodes[selectedId];
+  n.name=document.getElementById('e-name').value;n.surname=document.getElementById('e-surname').value;n.gender=document.getElementById('e-gender').value;
+  n.birth=document.getElementById('e-birth').value;n.death=document.getElementById('e-death').value;n.disease=document.getElementById('e-disease').value;
+  n.diseaseColor=document.getElementById('e-color').value;n.mutation=document.getElementById('e-mutation').value;
+  n.proband=document.getElementById('e-proband').checked;n.carrier=document.getElementById('e-carrier').checked;n.notes=document.getElementById('e-notes').value;
+  render();renderSidebarLegend();
+}
+function deleteSelected(){
+  if(!selectedId)return;if(!confirm('Odstrániť túto osobu?'))return;
+  delete state.nodes[selectedId];state.edges=state.edges.filter(e=>e.from!==selectedId&&e.to!==selectedId);
+  selectedId=null;document.getElementById('hint-box').style.display='';document.getElementById('edit-form').style.display='none';clearBubbles();render();
+}
+
+function autoLayout(){
+  const nodes=Object.values(state.nodes);if(!nodes.length)return;
+  const visited=new Set(),kids=id=>state.edges.filter(e=>e.from===id&&e.type==='parent').map(e=>e.to);
+  const roots=nodes.filter(n=>!state.edges.some(e=>e.to===n.id&&e.type==='parent'));
+  function place(ids,y){const next=[];ids.forEach((id,i)=>{if(visited.has(id))return;visited.add(id);const n=state.nodes[id];if(n){n.x=60+i*140;n.y=60+y*185;}kids(id).forEach(c=>{if(!visited.has(c))next.push(c);});});if(next.length)place([...new Set(next)],y+1);}
+  place(roots.map(n=>n.id),0);nodes.filter(n=>!visited.has(n.id)).forEach((n,i)=>{n.x=60+i*140;n.y=60;});fitView();render();
+}
+
+function zoomIn(){zoom=Math.min(zoom*1.2,4);applyZoom();}
+function zoomOut(){zoom=Math.max(zoom/1.2,.1);applyZoom();}
+function applyZoom(){cv.style.transform=`translate(${viewX}px,${viewY}px) scale(${zoom})`;document.getElementById('zoom-pill').textContent=Math.round(zoom*100)+'%';updateMinimap();}
+function fitView(){
+  const nodes=Object.values(state.nodes);if(!nodes.length){viewX=100;viewY=80;zoom=1;applyZoom();return;}
+  const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y);
+  const minX=Math.min(...xs),minY=Math.min(...ys),maxX=Math.max(...xs)+80,maxY=Math.max(...ys)+120;
+  const W=wrap.clientWidth-40,H=wrap.clientHeight-40;
+  zoom=Math.min(W/(maxX-minX),H/(maxY-minY),.9);
+  viewX=(-minX+30)*zoom+20;viewY=(-minY+30)*zoom+20;applyZoom();render();
+}
+
+wrap.addEventListener('mousedown',e=>{
+  if(e.button!==0)return;if(e.target.closest('.node-shape'))return;
+  if(mode==='add-m'){const p=cvPos(e);newNode('male',p.x,p.y);return;}
+  if(mode==='add-f'){const p=cvPos(e);newNode('female',p.x,p.y);return;}
+  panning=true;panSX=e.clientX;panSY=e.clientY;panVX=viewX;panVY=viewY;wrap.style.cursor='grabbing';
+  selectedId=null;document.getElementById('hint-box').style.display='';document.getElementById('edit-form').style.display='none';clearBubbles();render();
+});
+document.addEventListener('mousemove',e=>{
+  if(panning){viewX=panVX+(e.clientX-panSX);viewY=panVY+(e.clientY-panSY);applyZoom();}
+  if(dragging){const n=state.nodes[dragging];if(!n)return;n.x=e.clientX/zoom-dragOX;n.y=e.clientY/zoom-dragOY;render();}
+});
+document.addEventListener('mouseup',()=>{panning=false;dragging=null;if(mode==='select')wrap.style.cursor='default';});
+wrap.addEventListener('wheel',e=>{
+  e.preventDefault();const f=e.deltaY>0?.88:1.13;
+  const r=wrap.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+  const wx=(mx-viewX)/zoom,wy=(my-viewY)/zoom;
+  zoom=Math.max(.1,Math.min(4,zoom*f));viewX=mx-wx*zoom;viewY=my-wy*zoom;applyZoom();
+},{passive:false});
+
+function cvPos(e){const r=wrap.getBoundingClientRect();return{x:(e.clientX-r.left-viewX)/zoom,y:(e.clientY-r.top-viewY)/zoom};}
+
+function showTab(t){
+  ['edit','props','search'].forEach(tt=>document.getElementById('tab-'+tt).style.display=tt===t?'':'none');
+  document.querySelectorAll('.stab').forEach((el,i)=>el.classList.toggle('active',['edit','props','search'][i]===t));
+}
+
+function updateTitle(){state.title=document.getElementById('p-title').value;document.getElementById('title-pill').textContent=state.title;}
+
+function renderSidebarLegend(){
+  const show=document.getElementById('show-legend').checked;
+  document.getElementById('legend-panel').style.display=show?'':'none';
+  const rows=document.getElementById('dis-legend-rows'),allDis=new Map();
+  state.diseases.filter(d=>d.name).forEach(d=>allDis.set(d.name,d.color));
+  Object.values(state.nodes).forEach(n=>{if(n.disease&&n.diseaseColor)allDis.set(n.disease,n.diseaseColor);});
+  rows.innerHTML=[...allDis.entries()].map(([name,color])=>`<div class="leg-row"><div class="leg-dis" style="background:${color}40;border:1.5px solid ${color}"></div>${name}</div>`).join('');
+}
+
+function addDisease(){state.diseases.push({name:'Nová choroba',color:'#888780'});updateDiseaseLegend();renderSidebarLegend();}
+function updateDiseaseLegend(){
+  const c=document.getElementById('disease-legend');c.innerHTML='';
+  state.diseases.forEach((d,i)=>{
+    const row=document.createElement('div');row.className='dis-entry';
+    row.innerHTML=`<input type="color" class="dis-swatch" value="${d.color}" onchange="state.diseases[${i}].color=this.value;render();renderSidebarLegend()">
+    <input class="form-input" style="flex:1" value="${d.name}" oninput="state.diseases[${i}].name=this.value;renderSidebarLegend()">
+    <button class="dis-del" onclick="state.diseases.splice(${i},1);updateDiseaseLegend();renderSidebarLegend()">✕</button>`;
+    c.appendChild(row);
+  });
+}
+
+function searchFull(q){
+  const el=document.getElementById('search-results');if(!q){el.innerHTML='';return;}
+  const m=Object.values(state.nodes).filter(n=>(n.name+' '+n.surname+' '+n.disease+' '+n.notes+' '+n.mutation).toLowerCase().includes(q.toLowerCase()));
+  if(!m.length){el.innerHTML='<div style="font-size:11px;color:var(--text3);padding:8px">Nenájdené</div>';return;}
+  el.innerHTML=m.map(n=>`<div class="sr-item" onclick="selectNode('${n.id}');scrollToNode('${n.id}')"><div class="sr-name">${n.name||'?'} ${n.surname||''}</div><div class="sr-sub">${n.birth?'*'+n.birth.slice(0,4):''}${n.disease?' · '+n.disease:''}</div></div>`).join('');
+}
+function scrollToNode(id){const n=state.nodes[id];if(!n)return;viewX=wrap.clientWidth/2-n.x*zoom-29;viewY=wrap.clientHeight/2-n.y*zoom-29;applyZoom();render();}
+
+function exportJSON(){const a=document.createElement('a');a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify({...state,version:2},null,2));a.download=(state.title||'rodinny-strom').replace(/\s+/g,'-')+'.json';a.click();toast('✓ Exportované');}
+function importJSON(e){
+  const file=e.target.files[0];if(!file)return;
+  const r=new FileReader();r.onload=ev=>{try{const data=JSON.parse(ev.target.result);state=data;idCounter=Object.keys(state.nodes||{}).reduce((mx,k)=>Math.max(mx,parseInt(k.slice(1))||0),0)+1;document.getElementById('p-title').value=state.title||'';document.getElementById('p-famid').value=state.famid||'';document.getElementById('title-pill').textContent=state.title||'';updateDiseaseLegend();renderSidebarLegend();fitView();render();toast('✓ Importované');}catch(err){toast('✕ Chyba: '+err.message);}};r.readAsText(file);
+}
+function newTree(){
+  if(!confirm('Vymazať aktuálny rodokmeň?'))return;
+  state={nodes:{},edges:[],title:'Môj rodokmeň',famid:'FAM-001',diseases:[{name:'Rakovina',color:'#e05555'},{name:'Cukrovka',color:'#e8a444'},{name:'Srdce',color:'#4c8fe0'}]};
+  selectedId=null;idCounter=1;document.getElementById('p-title').value=state.title;document.getElementById('p-famid').value=state.famid;document.getElementById('title-pill').textContent=state.title;
+  document.getElementById('hint-box').style.display='';document.getElementById('edit-form').style.display='none';updateDiseaseLegend();renderSidebarLegend();render();
+}
+function printPedigree(){window.print();}
+function generateReport(){
+  const nodes=Object.values(state.nodes);
+  let html=`<!DOCTYPE html><html><head><title>${state.title}</title><style>body{font-family:system-ui,sans-serif;padding:32px;color:#111}h1{font-size:22px;margin-bottom:4px}h2{font-size:13px;color:#777;margin-bottom:24px;font-weight:400}table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;padding:9px 12px;background:#f5f4f0;border-bottom:2px solid #ddd;font-weight:600}td{padding:8px 12px;border-bottom:1px solid #eee}.badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:11px;background:#ede;color:#733;margin-left:4px}</style></head><body><h1>${state.title}</h1><h2>ID: ${state.famid} · Počet osôb: ${nodes.length}</h2><table><tr><th>Meno</th><th>Pohlavie</th><th>Narodenie</th><th>Smrť</th><th>Diagnóza</th><th>Mutácia</th><th>Poznámky</th></tr>`;
+  nodes.forEach(n=>{const g=n.gender==='male'?'Muž':n.gender==='female'?'Žena':'?';html+=`<tr><td><strong>${n.name||''} ${n.surname||''}</strong>${n.proband?'<span class="badge">Proband</span>':''}</td><td>${g}</td><td>${n.birth||''}</td><td>${n.death||''}</td><td>${n.disease||''}</td><td>${n.mutation||''}</td><td>${n.notes||''}</td></tr>`;});
+  html+=`</table></body></html>`;const w=window.open('','_blank');w.document.write(html);w.document.close();w.print();
+}
+
+function updateMinimap(){
+  const canvas=document.getElementById('minimap'),ctx=canvas.getContext('2d');canvas.width=150;canvas.height=95;
+  ctx.fillStyle='#0b0b0d';ctx.fillRect(0,0,150,95);
+  const nodes=Object.values(state.nodes);if(!nodes.length)return;
+  const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y);
+  const minX=Math.min(...xs)-30,minY=Math.min(...ys)-30,maxX=Math.max(...xs)+90,maxY=Math.max(...ys)+90;
+  const sc=Math.min(130/(maxX-minX),75/(maxY-minY),1);
+  nodes.forEach(n=>{const x=(n.x-minX)*sc+10,y=(n.y-minY)*sc+10;ctx.fillStyle=n.diseaseColor||(n.gender==='male'?'#3d6b9e':'#9e4d7a');if(n.gender==='female'){ctx.beginPath();ctx.arc(x+5,y+5,5,0,Math.PI*2);ctx.fill();}else{ctx.fillRect(x,y,10,10);}if(n.id===selectedId){ctx.strokeStyle='#7c6ef5';ctx.lineWidth=1.5;ctx.strokeRect(x-1,y-1,12,12);}});
+}
+
+function toast(msg,dur=2200){const el=document.getElementById('toast');el.textContent=msg;el.style.opacity='1';clearTimeout(toast._t);toast._t=setTimeout(()=>el.style.opacity='0',dur);}
+
+function initDemo(){
+  const gpa=uid(),gma=uid(),dad=uid(),mom=uid(),uncle=uid(),k1=uid(),k2=uid();
+  state.nodes={
+    [gpa]:{id:gpa,gender:'male',  x:160,y:60, name:'Ján',  surname:'Novák',   birth:'1938-05-12',death:'2009-11-03',disease:'',       diseaseColor:'',     proband:false,carrier:false,mutation:'',    notes:''},
+    [gma]:{id:gma,gender:'female',x:310,y:60, name:'Anna', surname:'Nováková',birth:'1942-08-22',death:'',          disease:'Cukrovka',diseaseColor:'#e8a444',proband:false,carrier:false,mutation:'',    notes:'Typ 2'},
+    [dad]:{id:dad,gender:'male',  x:100,y:250,name:'Peter',surname:'Novák',   birth:'1965-03-15',death:'',          disease:'',       diseaseColor:'',     proband:false,carrier:true, mutation:'BRCA1',notes:''},
+    [mom]:{id:mom,gender:'female',x:250,y:250,name:'Jana', surname:'Kováčová',birth:'1968-11-04',death:'',          disease:'',       diseaseColor:'',     proband:false,carrier:false,mutation:'',    notes:''},
+    [uncle]:{id:uncle,gender:'male',x:430,y:250,name:'Marek',surname:'Novák',birth:'1970-07-19',death:'',          disease:'Rakovina',diseaseColor:'#e05555',proband:false,carrier:false,mutation:'',  notes:'Kolorektálny'},
+    [k1]:{id:k1,gender:'male',   x:80, y:450,name:'Tomáš',surname:'Novák',   birth:'1995-07-01',death:'',          disease:'Rakovina',diseaseColor:'#e05555',proband:true, carrier:false,mutation:'BRCA1',notes:'Kolorektálny karcinóm'},
+    [k2]:{id:k2,gender:'female', x:260,y:450,name:'Lucia',surname:'Nováková',birth:'2000-02-28',death:'',          disease:'',       diseaseColor:'',     proband:false,carrier:true, mutation:'',    notes:''}
+  };
+  state.edges=[
+    {from:gpa,to:gma,type:'couple',consang:false},{from:gpa,to:dad,type:'parent',consang:false},{from:gma,to:dad,type:'parent',consang:false},
+    {from:gpa,to:uncle,type:'parent',consang:false},{from:gma,to:uncle,type:'parent',consang:false},
+    {from:dad,to:mom,type:'couple',consang:false},{from:dad,to:k1,type:'parent',consang:false},{from:dad,to:k2,type:'parent',consang:false},
+  ];
+  idCounter=8;
+  document.getElementById('p-title').value=state.title;document.getElementById('p-famid').value=state.famid;document.getElementById('title-pill').textContent=state.title;
+  updateDiseaseLegend();renderSidebarLegend();render();setTimeout(()=>fitView(),80);
+}
+
+showTab('edit');updateDiseaseLegend();initDemo();
+</script>
+</body>
+</html>
